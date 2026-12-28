@@ -123,17 +123,18 @@
   .w-card.drop-target{outline:2px dashed #2563eb;background:#eff6ff}
   .worker-meta{font-size:12px;color:var(--muted);margin-top:3px}
   .line-editor{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:11px;margin-top:8px}
-  .line-editor-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .line-editor-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
-  .drag-handle{cursor:grab;user-select:none;touch-action:none;color:#64748b;font-size:16px;line-height:1;padding:2px 4px;flex-shrink:0}
+  .line-editor.dragging{opacity:.5}
+  .line-editor.drag-over{border-top:2px solid #2563eb}
+  .drag-handle{cursor:grab;touch-action:none;color:#94a3b8;font-weight:900;padding-right:6px;user-select:none;display:inline-flex;align-items:center}
   .drag-handle:active{cursor:grabbing}
-  .line-editor-text{font-size:13px;font-weight:650;min-width:0;overflow-wrap:anywhere}
-  .line-editor-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
-  .line-bus-select{padding:5px 8px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;font-size:12px;font-weight:700;color:var(--ink)}
+  .line-editor-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .line-editor-text{font-size:13px;font-weight:650;min-width:0;overflow-wrap:anywhere;display:flex;align-items:center}
+  .line-editor-actions{display:flex;gap:5px;flex-shrink:0}
   .drop-hint{font-size:11px;color:#64748b;margin-top:7px}
   .form-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .field input,.field select{min-width:0}
   @media(max-width:390px){.form-two{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -182,15 +183,14 @@
   {id:'w10',name:'Driton Kroni',role:'Kondukter',status:'Aktiv',phone:'',bus:'Bus74',routes:['Tërrn 6:40-7:10','Viti 8.00-9.00','Gjilan 10:00-11:40','Tërrn 12:40-13.10','Tërrn 14:00-14:40','Gjilan 16:20-18:00','Tërrn 20:00-20:30']},
   {id:'w11',name:'Faton Syla',role:'Autolarje',status:'Aktiv',phone:'',bus:'Bus78',routes:['Viti 6:10-7:10','Prishtine 8:00 Express','Viti 11:30-12:30','Viti 14:10-15:15','Viti 16:30-17:45','Viti 18:45-19:30']},
   {id:'w12',name:'Elona Heta',role:'Administratë',status:'Aktiv',phone:'',bus:'',routes:[]},
-  {id:'w13',name:'Kadri Hamdiu',role:'Roje',status:'Aktiv',phone:'',bus:'',routes:[]}],attendance:{},routeBuses:{}};
-  function loadState(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.workers)){if(!p.routeBuses)p.routeBuses={};return p;}}}catch(e){}if(memoryFallback)return memoryFallback;return JSON.parse(JSON.stringify(DEFAULT_DATA));}
+  {id:'w13',name:'Kadri Hamdiu',role:'Roje',status:'Aktiv',phone:'',bus:'',routes:[]}],attendance:{}};
+  function loadState(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.workers))return p;}}catch(e){}if(memoryFallback)return memoryFallback;return JSON.parse(JSON.stringify(DEFAULT_DATA));}
   let editingWorkerId=null;
   let state=loadState(),activeTab='kalendari',manageSubTab='orari',workerRoleFilter='Të gjithë',workerStatusFilter='Të gjitha',workerSearch='',globalSearch='';
   function saveState(){memoryFallback=state;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){}}
   function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
   function getMonthKey(){return `${state.year}-${String(state.month+1).padStart(2,'0')}`;}
   function ensureDefaultAttendance(){const mk=getMonthKey(),n=new Date(state.year,state.month+1,0).getDate();state.workers.forEach(w=>{if(w.status==='Aktiv'&&w.routes&&w.routes.length>0){for(let d=1;d<=n;d++){const k=`${mk}_${w.id}_${d}`;if(!(k in state.attendance)){state.attendance[k]=new Date(state.year,state.month,d).getDay()===0?'X':'|';}}}});}
-  function getRouteBusKey(workerId,routeText){return `${workerId}::${routeText}`;}
   function updateHeader(){const p=(state.month+11)%12,n=(state.month+1)%12;document.getElementById('prevMonthLabel').textContent=MONTHS_EN[p];document.getElementById('currMonthLabel').textContent=MONTHS_EN[state.month];document.getElementById('currYearLabel').textContent=state.year;document.getElementById('nextMonthLabel').textContent=MONTHS_EN[n];document.getElementById('todayBadgeBtn').textContent=state.selectedDay;const dt=new Date(state.year,state.month,state.selectedDay);document.getElementById('selectedDateText').textContent=`${DAYS_SQ[dt.getDay()]}, ${state.selectedDay} ${MONTHS_SQ[state.month]} ${state.year}`;document.getElementById('staffCountsText').textContent=`${state.workers.filter(w=>w.role==='Shofer'&&w.status==='Aktiv').length} Shoferë • ${state.workers.filter(w=>w.role==='Kondukter'&&w.status==='Aktiv').length} Kondukterë`;}
   function renderCalendar(){const y=state.year,m=state.month,first=new Date(y,m,1).getDay(),off=(first+6)%7,days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();let html='';for(let i=0;i<42;i++){let d,other=false;if(i<off){d=prev-off+i+1;other=true;}else if(i>=off+days){d=i-(off+days)+1;other=true;}else d=i-off+1;const sun=i%7===6,sel=!other&&d===state.selectedDay;html+=`<div class="cal-cell ${other?'other-month':''} ${sun?'sunday':''} ${sel?'selected':''}" data-day="${other?'':d}"><span class="cal-num">${d}</span>${!other?`<div class="cal-bars"><div class="cal-bar bar-blue"></div><div class="cal-bar bar-green"></div>${!sun?'<div class="cal-bar bar-amber"></div>':''}</div>`:''}</div>`;}const active=state.workers.filter(w=>w.status==='Aktiv').length,routes=state.workers.reduce((a,w)=>a+(w.status==='Aktiv'?w.routes.length:0),0);return `<div class="weekdays"><span>H</span><span>M</span><span>M</span><span>En</span><span>P</span><span>S</span><span>D</span></div><div class="cal-grid">${html}</div><div class="day-overview"><h3>Pasqyra e Datës (${state.selectedDay} ${MONTHS_SQ[m]})</h3><div class="overview-grid"><div class="ov-box"><strong>${active}</strong><span>Staf Aktiv</span></div><div class="ov-box"><strong>${routes}</strong><span>Linja Ditore</span></div><div class="ov-box"><strong>${state.buses.length}</strong><span>Autobusë</span></div></div></div>`;}
   function renderRoleList(role){const q=globalSearch.toLowerCase().trim(),list=state.workers.filter(w=>w.role===role&&(!q||w.name.toLowerCase().includes(q)||(w.bus&&w.bus.toLowerCase().includes(q))||w.routes.some(r=>r.toLowerCase().includes(q))));if(!list.length)return `<div class="section-pad"><p style="color:var(--muted);text-align:center;padding:24px;">Nuk u gjet asnjë ${role.toLowerCase()}.</p></div>`;return `<div class="section-pad">${list.map(w=>`<div class="role-card"><div class="role-card-head"><span class="worker-title">${w.name}</span><select class="bus-select" data-bus-worker="${w.id}"><option value="">Pa autobus</option>${state.buses.map(b=>`<option value="${b}" ${w.bus===b?'selected':''}>${b}</option>`).join('')}</select></div><ul class="route-list">${w.routes.length?w.routes.map((r,i)=>`<li class="route-item"><span class="bullet-text">${r}</span><button class="del-route-btn" data-del-route="${w.id}:${i}">×</button></li>`).join(''):'<li style="font-size:13px;color:var(--muted)">Nuk ka linja të caktuara</li>'}</ul></div>`).join('')}</div>`;}
@@ -207,10 +207,10 @@
           <button class="btn-primary" style="width:100%" id="addRouteBtn">+ Ruaj linjën në orar</button>
         </div>
         <div class="manage-section-title">Linjat e caktuara <span class="badge-status st-Aktiv">${staff.reduce((n,w)=>n+w.routes.length,0)} linja</span></div>
-        <p class="drop-hint">Tërhiq me ⋮⋮ për ta renditur ose bartur linjën.</p>
+        <p class="drop-hint">Tërhiq nga ikona ⋮⋮ për të renditur linjat ose për t’i kaluar te punëtori tjetër (edhe në telefon).</p>
         ${staff.map(w=>`<div class="w-card" data-drop-worker="${w.id}">
           <div class="w-top"><div><div class="w-name">${w.name}</div><div class="worker-meta">${w.role} · ${w.bus||'Pa autobus'} · ${w.routes.length} linja</div></div><span class="badge-status st-Aktiv">${w.status}</span></div>
-          ${w.routes.length?w.routes.map((r,i)=>{const busVal=state.routeBuses[getRouteBusKey(w.id,r)]||'';return `<div class="line-editor" draggable="true" data-drag-route="${w.id}:${i}"><div class="line-editor-head"><div class="line-editor-left"><span class="drag-handle" data-handle-route="${w.id}:${i}" title="Tërhiq">⋮⋮</span><span class="line-editor-text">${r}</span></div><div class="line-editor-actions"><select class="line-bus-select" data-route-bus="${w.id}:${i}"><option value=""></option>${state.buses.map(b=>`<option value="${b}" ${busVal===b?'selected':''}>${b}</option>`).join('')}</select><button class="del-route-btn" data-del-route="${w.id}:${i}" aria-label="Fshij">×</button></div></div></div>`;}).join(''):'<p class="worker-meta">Nuk ka linja të caktuara.</p>'}
+          ${w.routes.length?w.routes.map((r,i)=>{const rb=(w.routeBuses&&w.routeBuses[i])||'';return `<div class="line-editor" draggable="true" data-drag-route="${w.id}:${i}"><div class="line-editor-head"><span class="line-editor-text"><span class="drag-handle" aria-hidden="true">⋮⋮</span>${r}</span><div class="line-editor-actions"><select class="line-bus-select" data-route-bus="${w.id}:${i}" aria-label="Zgjidh autobusin për linjën"><option value=""></option>${state.buses.map(b=>`<option value="${b}" ${rb===b?'selected':''}>${b}</option>`).join('')}</select><button class="del-route-btn" data-del-route="${w.id}:${i}" aria-label="Fshij linjën">×</button></div></div></div>`;}).join(''):'<p class="worker-meta">Nuk ka linja të caktuara.</p>'}
         </div>`).join('')}`;
     } else if(manageSubTab==='punetoret'){
       const total=state.workers.length,a=state.workers.filter(w=>w.status==='Aktiv').length,p=state.workers.filter(w=>w.status==='Pasiv').length,pu=state.workers.filter(w=>w.status==='Pushim').length;
@@ -230,74 +230,114 @@
     }
     return `<div class="section-pad"><div class="sub-tabs"><button class="sub-tab ${manageSubTab==='orari'?'active':''}" data-sub="orari">Menaxho linjat</button><button class="sub-tab ${manageSubTab==='punetoret'?'active':''}" data-sub="punetoret">Punëtorët</button><button class="sub-tab ${manageSubTab==='evidenca'?'active':''}" data-sub="evidenca">Evidenca</button></div>${inner}</div>`;
   }
-  function moveRoute(fromId,fromIndex,toId,toIndex){
-    const from=state.workers.find(x=>x.id===fromId),to=state.workers.find(x=>x.id===toId);
-    if(!from||!to)return;
-    const idx=Number(fromIndex);
-    if(isNaN(idx)||idx<0||idx>=from.routes.length)return;
-    const routeText=from.routes[idx];
-    const busKey=getRouteBusKey(fromId,routeText);
-    const savedBus=state.routeBuses[busKey];
-    from.routes.splice(idx,1);
-    let targetIdx=typeof toIndex==='number'?toIndex:to.routes.length;
-    if(fromId===toId&&idx<targetIdx)targetIdx--;
-    if(targetIdx<0)targetIdx=0;
-    if(targetIdx>to.routes.length)targetIdx=to.routes.length;
-    to.routes.splice(targetIdx,0,routeText);
-    if(savedBus!==undefined){delete state.routeBuses[busKey];state.routeBuses[getRouteBusKey(toId,routeText)]=savedBus;}
-    saveState();render();
-    showToast(fromId===toId?'Renditja u ruajt':'Linja u bart te '+to.name);
-  }
   function render(){try{updateHeader();const main=document.getElementById('mainContent');main.innerHTML=activeTab==='kalendari'?renderCalendar():activeTab==='shofer'?renderRoleList('Shofer'):activeTab==='kondukter'?renderRoleList('Kondukter'):renderManage();bindEvents();}catch(e){document.getElementById('mainContent').innerHTML='<div class="section-pad">Gabim në shfaqje. Kliko menu për reset.</div>';}}
   function bindEvents(){
     document.querySelectorAll('.cal-cell[data-day]').forEach(el=>el.onclick=()=>{const d=Number(el.dataset.day);if(d){state.selectedDay=d;saveState();render();}});
     document.querySelectorAll('[data-bus-worker]').forEach(el=>el.onchange=()=>{const w=state.workers.find(x=>x.id===el.dataset.busWorker);if(w){w.bus=el.value;saveState();showToast('Autobusi u ruajt');}});
-    document.querySelectorAll('[data-route-bus]').forEach(el=>el.onchange=()=>{const [id,i]=el.dataset.routeBus.split(':');const w=state.workers.find(x=>x.id===id);if(!w)return;const r=w.routes[+i];if(r===undefined)return;const key=getRouteBusKey(id,r);if(el.value)state.routeBuses[key]=el.value;else delete state.routeBuses[key];saveState();});
-    document.querySelectorAll('[data-del-route]').forEach(el=>el.onclick=()=>{const [id,i]=el.dataset.delRoute.split(':');const w=state.workers.find(x=>x.id===id);if(w){const r=w.routes[+i];if(r!==undefined)delete state.routeBuses[getRouteBusKey(id,r)];w.routes.splice(+i,1);saveState();render();}});
+    document.querySelectorAll('[data-del-route]').forEach(el=>el.onclick=()=>{const [id,i]=el.dataset.delRoute.split(':');const w=state.workers.find(x=>x.id===id);if(w){w.routes.splice(+i,1);saveState();render();}});
     document.querySelectorAll('[data-sub]').forEach(el=>el.onclick=()=>{manageSubTab=el.dataset.sub;render();});
     const add=document.getElementById('addRouteBtn');if(add)add.onclick=()=>{const id=document.getElementById('assignWorkerSel').value,name=document.getElementById('newRouteName').value.trim(),time=document.getElementById('newRouteTime').value.trim(),w=state.workers.find(x=>x.id===id);if(!name){showToast('Shkruaje relacionin');return;}if(w){w.routes.push(time?`${name} · ${time}`:name);saveState();render();showToast('Linja u shtua');}};
     let draggedRoute=null;
+    const moveRouteItem=(fromId,fromIdx,toId,toIdx)=>{
+      const from=state.workers.find(x=>x.id===fromId),to=state.workers.find(x=>x.id===toId);
+      if(!from||!to)return;
+      const item=from.routes.splice(fromIdx,1)[0];
+      if(item===undefined)return;
+      if(typeof toIdx==='number'&&!Number.isNaN(toIdx)){
+        let insertAt=toIdx;
+        if(fromId===toId&&fromIdx<toIdx)insertAt=Math.max(0,toIdx-1);
+        to.routes.splice(insertAt,0,item);
+      }else{
+        to.routes.push(item);
+      }
+      saveState();render();
+      showToast(fromId===toId?'Renditja u përditësua':'Linja u bart te '+to.name);
+    };
+    const clearDragVisuals=()=>{
+      document.querySelectorAll('.line-editor.dragging,.line-editor.drag-over').forEach(x=>x.classList.remove('dragging','drag-over'));
+      document.querySelectorAll('[data-drop-worker].drop-target').forEach(x=>x.classList.remove('drop-target'));
+    };
     document.querySelectorAll('[data-drag-route]').forEach(el=>{
-      el.ondragstart=e=>{draggedRoute=el.dataset.dragRoute;if(e.dataTransfer){e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',draggedRoute);}};
-      el.ondragover=e=>{e.preventDefault();};
-      el.ondrop=e=>{e.preventDefault();e.stopPropagation();const payload=draggedRoute||(e.dataTransfer&&e.dataTransfer.getData('text/plain'));if(!payload)return;const [fromId,fromIdx]=payload.split(':');const [toId,toIdx]=el.dataset.dragRoute.split(':');moveRoute(fromId,fromIdx,toId,+toIdx);draggedRoute=null;};
+      el.ondragstart=e=>{
+        draggedRoute=el.dataset.dragRoute;
+        el.classList.add('dragging');
+        if(e.dataTransfer){e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',draggedRoute);}
+      };
+      el.ondragend=()=>{draggedRoute=null;clearDragVisuals();};
+      el.ondragover=e=>{
+        e.preventDefault();
+        if(!draggedRoute||draggedRoute===el.dataset.dragRoute)return;
+        document.querySelectorAll('.line-editor.drag-over').forEach(x=>{if(x!==el)x.classList.remove('drag-over');});
+        el.classList.add('drag-over');
+      };
+      el.ondragleave=e=>{
+        if(!el.contains(e.relatedTarget))el.classList.remove('drag-over');
+      };
+      el.ondrop=e=>{
+        e.preventDefault();e.stopPropagation();
+        const src=draggedRoute||(e.dataTransfer&&e.dataTransfer.getData('text/plain'));
+        if(!src)return;
+        const [fromId,fromIdx]=src.split(':');
+        const [toId,toIdx]=el.dataset.dragRoute.split(':');
+        draggedRoute=null;clearDragVisuals();
+        if(fromId===toId&&Number(fromIdx)===Number(toIdx))return;
+        moveRouteItem(fromId,Number(fromIdx),toId,Number(toIdx));
+      };
+      const handle=el.querySelector('.drag-handle');
+      if(handle){
+        handle.ontouchstart=e=>{
+          if(e.touches.length!==1)return;
+          draggedRoute=el.dataset.dragRoute;
+          el.classList.add('dragging');
+        };
+        handle.ontouchmove=e=>{
+          if(!draggedRoute||e.touches.length!==1)return;
+          e.preventDefault();
+          const t=e.touches[0];
+          const target=document.elementFromPoint(t.clientX,t.clientY);
+          document.querySelectorAll('.line-editor.drag-over').forEach(x=>x.classList.remove('drag-over'));
+          document.querySelectorAll('[data-drop-worker].drop-target').forEach(x=>x.classList.remove('drop-target'));
+          if(!target)return;
+          const lineTarget=target.closest('[data-drag-route]');
+          const cardTarget=target.closest('[data-drop-worker]');
+          if(lineTarget&&lineTarget!==el)lineTarget.classList.add('drag-over');
+          if(cardTarget)cardTarget.classList.add('drop-target');
+        };
+        handle.ontouchend=e=>{
+          if(!draggedRoute)return;
+          const src=draggedRoute;
+          draggedRoute=null;
+          const t=e.changedTouches&&e.changedTouches[0];
+          clearDragVisuals();
+          if(!t)return;
+          const target=document.elementFromPoint(t.clientX,t.clientY);
+          if(!target)return;
+          const lineTarget=target.closest('[data-drag-route]');
+          const cardTarget=target.closest('[data-drop-worker]');
+          const [fromId,fromIdx]=src.split(':');
+          if(lineTarget){
+            const [toId,toIdx]=lineTarget.dataset.dragRoute.split(':');
+            if(fromId===toId&&Number(fromIdx)===Number(toIdx))return;
+            moveRouteItem(fromId,Number(fromIdx),toId,Number(toIdx));
+          }else if(cardTarget){
+            const toId=cardTarget.dataset.dropWorker;
+            if(fromId!==toId)moveRouteItem(fromId,Number(fromIdx),toId,null);
+          }
+        };
+        handle.ontouchcancel=()=>{draggedRoute=null;clearDragVisuals();};
+      }
     });
     document.querySelectorAll('[data-drop-worker]').forEach(el=>{
       el.ondragover=e=>{e.preventDefault();el.classList.add('drop-target');};
       el.ondragleave=e=>{if(!el.contains(e.relatedTarget))el.classList.remove('drop-target');};
-      el.ondrop=e=>{e.preventDefault();el.classList.remove('drop-target');const payload=draggedRoute||(e.dataTransfer&&e.dataTransfer.getData('text/plain'));if(!payload)return;const [fromId,fromIdx]=payload.split(':');const toId=el.dataset.dropWorker;moveRoute(fromId,fromIdx,toId);draggedRoute=null;};
-    });
-    let touchState=null;
-    document.querySelectorAll('[data-handle-route]').forEach(handle=>{
-      handle.addEventListener('touchstart',e=>{
-        if(e.touches.length!==1)return;
-        const card=handle.closest('[data-drag-route]');
-        if(!card)return;
-        touchState={payload:handle.dataset.handleRoute,sourceCard:card};
-        card.style.opacity='0.65';
-      },{passive:true});
-      handle.addEventListener('touchmove',e=>{
-        if(!touchState||e.touches.length!==1)return;
-        e.preventDefault();
-        const t=e.touches[0];
-        document.querySelectorAll('[data-drop-worker].drop-target').forEach(x=>x.classList.remove('drop-target'));
-        const target=document.elementFromPoint(t.clientX,t.clientY);
-        const dropWorker=target&&target.closest('[data-drop-worker]');
-        if(dropWorker)dropWorker.classList.add('drop-target');
-      },{passive:false});
-      handle.addEventListener('touchend',e=>{
-        if(!touchState)return;
-        const t=e.changedTouches[0];
-        const target=document.elementFromPoint(t.clientX,t.clientY);
-        const dropCard=target&&target.closest('[data-drag-route]');
-        const dropWorker=target&&target.closest('[data-drop-worker]');
-        document.querySelectorAll('[data-drop-worker].drop-target').forEach(x=>x.classList.remove('drop-target'));
-        touchState.sourceCard.style.opacity='';
-        const [fromId,fromIdx]=touchState.payload.split(':');
-        if(dropCard){const [toId,toIdx]=dropCard.dataset.dragRoute.split(':');moveRoute(fromId,fromIdx,toId,+toIdx);}
-        else if(dropWorker){moveRoute(fromId,fromIdx,dropWorker.dataset.dropWorker);}
-        touchState=null;
-      });
+      el.ondrop=e=>{
+        e.preventDefault();el.classList.remove('drop-target');
+        const src=draggedRoute||(e.dataTransfer&&e.dataTransfer.getData('text/plain'));
+        if(!src)return;
+        const [fromId,index]=src.split(':'),toId=el.dataset.dropWorker;
+        draggedRoute=null;clearDragVisuals();
+        if(fromId!==toId)moveRouteItem(fromId,Number(index),toId,null);
+      };
     });
     document.querySelectorAll('[data-edit-worker]').forEach(el=>el.onclick=()=>{const w=state.workers.find(x=>x.id===el.dataset.editWorker);if(!w)return;editingWorkerId=w.id;document.getElementById('newWorkerName').value=w.name;document.getElementById('newWorkerRole').value=w.role;document.getElementById('newWorkerPhone').value=w.phone||'';document.querySelector('#workerModal h3').textContent='Edito punëtorin';document.getElementById('saveWorkerBtn').textContent='Ruaj ndryshimet';document.getElementById('workerModal').classList.add('open');});
     const search=document.getElementById('workerSearchInput');if(search)search.oninput=e=>{workerSearch=e.target.value;render();const x=document.getElementById('workerSearchInput');if(x){x.focus();x.setSelectionRange(workerSearch.length,workerSearch.length);}};
@@ -318,8 +358,7 @@
   document.getElementById('closeDrawerBtn').onclick=()=>document.getElementById('drawerOverlay').classList.remove('open');
   document.getElementById('prevMonthBtn').onclick=()=>{if(state.month===0){state.month=11;state.year--;}else state.month--;state.selectedDay=1;saveState();document.getElementById('drawerOverlay').classList.remove('open');render();};
   document.getElementById('nextMonthBtn').onclick=()=>{if(state.month===11){state.month=0;state.year++;}else state.month++;state.selectedDay=1;saveState();document.getElementById('drawerOverlay').classList.remove('open');render();};
-  document.getElementById('copyHtmlBtn').onclick=()=>{const html='<!DOCTYPE html>
-'+document.documentElement.outerHTML;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(html).then(()=>showToast('Kodi HTML u kopjua!')).catch(()=>showToast('Kopjimi nuk u lejua nga shfletuesi'));else showToast('Kopjimi nuk mbështetet këtu');document.getElementById('drawerOverlay').classList.remove('open');};
+  document.getElementById('copyHtmlBtn').onclick=()=>{const html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(html).then(()=>showToast('Kodi HTML u kopjua!')).catch(()=>showToast('Kopjimi nuk u lejua nga shfletuesi'));else showToast('Kopjimi nuk mbështetet këtu');document.getElementById('drawerOverlay').classList.remove('open');};
   document.getElementById('resetDataBtn').onclick=()=>{if(confirm('Të rikthehen të dhënat fillestare? Kjo mbishkruan ndryshimet lokale.')){state=JSON.parse(JSON.stringify(DEFAULT_DATA));saveState();document.getElementById('drawerOverlay').classList.remove('open');render();showToast('Të dhënat u rikthyen');}};
   document.getElementById('cancelWorkerBtn').onclick=()=>{editingWorkerId=null;document.getElementById('workerModal').classList.remove('open');};
   document.getElementById('saveWorkerBtn').onclick=()=>{const name=document.getElementById('newWorkerName').value.trim(),role=document.getElementById('newWorkerRole').value,phone=document.getElementById('newWorkerPhone').value.trim();if(!name){alert('Shkruaje emrin e punëtorit.');return;}if(editingWorkerId){const w=state.workers.find(x=>x.id===editingWorkerId);if(w){w.name=name;w.role=role;w.phone=phone;}editingWorkerId=null;showToast('Të dhënat u përditësuan');}else{state.workers.push({id:'w_'+Date.now(),name,role,status:'Aktiv',phone,bus:'',routes:[]});showToast('Punëtori u shtua');}document.getElementById('newWorkerName').value='';document.getElementById('newWorkerPhone').value='';document.getElementById('workerModal').classList.remove('open');document.querySelector('#workerModal h3').textContent='Shto Punëtor të Ri';document.getElementById('saveWorkerBtn').textContent='Ruaj';saveState();render();};
