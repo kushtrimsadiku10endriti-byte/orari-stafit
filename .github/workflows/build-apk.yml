@@ -16,13 +16,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Create minimal Android WebView project
+      - name: Create Android WebView project
         run: |
           mkdir -p android-app/app/src/main/java/com/orari/stafit
           mkdir -p android-app/app/src/main/res/values
+
+          cat << 'EOF' > android-app/local.properties
+          sdk.dir=/usr/local/lib/android/sdk
+          EOF
 
           cat << 'EOF' > android-app/settings.gradle
           rootProject.name = "OrariStafit"
@@ -120,9 +121,16 @@ jobs:
           }
           EOF
 
-      - name: Build debug APK
+      - name: Install Gradle & build debug APK
         run: |
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
           cd android-app
+          if ! command -v gradle >/dev/null 2>&1; then
+            curl -sSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o gradle.zip
+            unzip -q gradle.zip -d /tmp/gradle
+            export PATH="/tmp/gradle/gradle-8.7/bin:$PATH"
+          fi
           gradle assembleDebug --no-daemon
 
       - name: Upload APK artifact
