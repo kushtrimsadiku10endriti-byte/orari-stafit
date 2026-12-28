@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Orari i Stafit v7 – Menaxhimi</title>
+<style>
+  :root {
+    --bg: #f3f5f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --line: #e2e8f0; --blue: #2563eb; --blue-soft: #eff6ff; --green: #059669;
+    --green-soft: #ecfdf5; --amber: #d97706; --amber-soft: #fffbeb;
+    --red: #dc2626; --red-soft: #fef2f2;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: var(--font); background: var(--bg); color: var(--ink); line-height: 1.4; padding: 10px 10px 36px; }
+  .app { max-width: 540px; margin: 0 auto; background: var(--card); border-radius: 26px; box-shadow: 0 10px 30px rgba(15,23,42,.08); overflow: hidden; border: 1px solid #e8edf5; }
+  .top-header { padding: 18px 18px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .header-left { display:flex; align-items:center; gap:16px; min-width:0; }
+  .menu-btn { background:none; border:0; padding:6px; cursor:pointer; color:var(--ink); display:flex; flex-direction:column; gap:5px; flex-shrink:0; }
+  .menu-btn span { display:block; width:24px; height:2.5px; background:var(--ink); border-radius:2px; }
+  .month-stack { display:flex; flex-direction:column; min-width:0; }
+  .month-adj { font-size:16px; font-weight:500; color:#7c8798; line-height:1.25; }
+  .month-main-row { display:flex; align-items:baseline; gap:8px; margin:2px 0; }
+  .month-main { font-size:31px; font-weight:800; letter-spacing:-.6px; color:#0b1324; line-height:1.1; }
+  .month-year { font-size:16px; font-weight:600; color:#7c8798; }
+  .header-right { display:flex; align-items:center; gap:12px; flex-shrink:0; }
+  .icon-btn { background:none; border:0; color:var(--ink); cursor:pointer; width:36px; height:36px; display:flex; align-items:center; justify-content:center; border-radius:50%; }
+  .icon-btn:active { background:#f1f5f9; }
+  .day-badge { min-width:48px; height:40px; padding:0 12px; border:2.2px solid #0b1324; border-radius:14px; font-size:16px; font-weight:800; color:#0b1324; background:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .nav-bar { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-top:1px solid #eef2f7; border-bottom:1px solid #eef2f7; gap:4px; flex-wrap:nowrap; }
+  .nav-tab { background:none; border:0; font-family:var(--font); font-size:clamp(13px,3.6vw,15.5px); font-weight:700; color:#0b1324; padding:8px 12px; border-radius:999px; cursor:pointer; white-space:nowrap; transition:background .15s,color .15s; }
+  .nav-tab.active { background:#0b1324; color:#fff; }
+  .nav-divider { width:2.5px; height:24px; background:#2563eb; border-radius:2px; flex-shrink:0; margin:0 2px; }
+  .status-bar { display:flex; align-items:center; justify-content:space-between; padding:11px 18px; border-bottom:1px solid #eef2f7; font-size:13.5px; gap:8px; }
+  .status-date { font-weight:700; color:#1e293b; }
+  .status-counts { font-weight:600; color:#64748b; white-space:nowrap; }
+  .global-search { padding:10px 16px; background:#f8fafc; border-bottom:1px solid var(--line); display:none; }
+  .global-search.open { display:block; }
+  .global-search input { width:100%; padding:10px 14px; border-radius:12px; border:1px solid #cbd5e1; font-size:14px; outline:none; }
+  .weekdays { display:grid; grid-template-columns:repeat(7,1fr); padding:10px 10px 6px; text-align:center; font-size:12.5px; font-weight:700; color:#64748b; }
+  .weekdays span:last-child { color:#dc2626; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; padding:4px 10px 14px; }
+  .cal-cell { min-height:66px; border-radius:12px; padding:5px 4px; border:1px solid #f1f5f9; background:#fff; display:flex; flex-direction:column; align-items:center; cursor:pointer; }
+  .cal-cell.other-month { opacity:.35; }
+  .cal-cell.selected { border:2px solid #0b1324; background:#f8fafc; }
+  .cal-num { font-size:13px; font-weight:700; width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:50%; margin-bottom:3px; }
+  .cal-cell.sunday .cal-num { color:#dc2626; }
+  .cal-cell.selected .cal-num { background:#0b1324; color:#fff; }
+  .cal-bars { width:100%; display:flex; flex-direction:column; gap:2px; }
+  .cal-bar { height:4px; border-radius:3px; width:100%; }
+  .bar-blue { background:#2563eb; } .bar-green { background:#059669; } .bar-amber { background:#f59e0b; }
+  .day-overview { margin:0 14px 16px; padding:14px; background:#f8fafc; border:1px solid var(--line); border-radius:18px; }
+  .day-overview h3 { font-size:15px; font-weight:800; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+  .overview-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+  .ov-box { background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px; text-align:center; }
+  .ov-box strong { display:block; font-size:17px; color:var(--ink); } .ov-box span { font-size:11.5px; color:var(--muted); font-weight:600; }
+  .section-pad { padding:14px; }
+  .role-card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:14px; margin-bottom:12px; box-shadow:0 2px 8px rgba(15,23,42,.03); }
+  .role-card-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .worker-title { font-size:16.5px; font-weight:800; color:var(--ink); }
+  .bus-select { padding:6px 10px; border-radius:10px; border:1px solid #cbd5e1; background:#f8fafc; font-size:13px; font-weight:700; color:var(--ink); }
+  .route-list { list-style:none; display:flex; flex-direction:column; gap:6px; }
+  .route-item { font-size:14px; color:#1e293b; display:flex; align-items:center; justify-content:space-between; background:#f8fafc; padding:7px 10px; border-radius:10px; border:1px solid #eef2f7; gap:8px; }
+  .route-item span.bullet-text:before { content:"• "; color:var(--blue); font-weight:900; }
+  .del-route-btn { background:none; border:0; color:#94a3b8; font-size:16px; cursor:pointer; padding:0 4px; }
+  .sub-tabs { display:flex; gap:6px; background:#f1f5f9; padding:4px; border-radius:14px; margin-bottom:14px; }
+  .sub-tab { flex:1; border:0; background:none; padding:8px 6px; border-radius:10px; font-size:13px; font-weight:700; color:var(--muted); cursor:pointer; }
+  .sub-tab.active { background:#fff; color:var(--ink); box-shadow:0 2px 6px rgba(0,0,0,.06); }
+  .summary-row { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
+  .sum-card { border-radius:14px; padding:10px 6px; text-align:center; border:1px solid var(--line); background:#f8fafc; }
+  .sum-card.green { background:var(--green-soft); border-color:#a7f3d0; color:var(--green); }
+  .sum-card.amber { background:var(--amber-soft); border-color:#fde68a; color:var(--amber); }
+  .sum-card.blue { background:var(--blue-soft); border-color:#bfdbfe; color:var(--blue); }
+  .sum-card strong { display:block; font-size:18px; font-weight:800; } .sum-card span { font-size:11.5px; font-weight:700; }
+  .toolbar-row { display:flex; gap:8px; margin-bottom:10px; }
+  .search-input { flex:1; min-width:0; padding:10px 14px; border-radius:999px; border:1px solid #cbd5e1; font-size:14px; outline:none; }
+  .btn-primary { background:var(--blue); color:#fff; border:0; border-radius:999px; padding:10px 16px; font-size:13.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .pill-row { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px; scrollbar-width:none; }
+  .pill-row::-webkit-scrollbar { display:none; }
+  .pill { border:1px solid var(--line); background:#fff; color:var(--ink); padding:6px 13px; border-radius:999px; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .pill.active-dark { background:#0b1324; color:#fff; border-color:#0b1324; } .pill.active-blue { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .w-card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:14px; margin-bottom:12px; }
+  .w-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:8px; }
+  .w-name-wrap { display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .w-name { font-size:16px; font-weight:800; }
+  .badge-status { font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:999px; }
+  .st-Aktiv { background:var(--green-soft); color:var(--green); } .st-Pasiv { background:var(--amber-soft); color:var(--amber); } .st-Pushim { background:var(--blue-soft); color:var(--blue); }
+  .btn-del { background:var(--red-soft); color:var(--red); border:0; padding:6px 12px; border-radius:10px; font-size:12.5px; font-weight:700; cursor:pointer; }
+  .w-inputs { display:grid; grid-template-columns:1fr 1.2fr; gap:8px; margin-bottom:10px; }
+  .w-inputs select,.w-inputs input { width:100%; min-width:0; padding:9px 10px; border-radius:11px; border:1px solid #cbd5e1; font-size:13.5px; font-weight:600; background:#fff; }
+  .st-btns { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .st-btn { padding:8px; border-radius:11px; border:1px solid var(--line); background:#f8fafc; font-size:13px; font-weight:700; color:var(--ink); cursor:pointer; }
+  .st-btn.on-Aktiv { background:var(--green); color:#fff; border-color:var(--green); } .st-btn.on-Pasiv { background:var(--amber); color:#fff; border-color:var(--amber); } .st-btn.on-Pushim { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .ev-card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:13px; margin-bottom:12px; }
+  .ev-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; }
+  .ev-stats { font-size:12.5px; font-weight:700; background:#f1f5f9; padding:4px 10px; border-radius:999px; color:var(--ink); white-space:nowrap; }
+  .days-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+  .day-box { border:1px solid var(--line); border-radius:10px; padding:5px 2px; text-align:center; cursor:pointer; user-select:none; background:#f8fafc; }
+  .day-box .d-num { display:block; font-size:10.5px; color:var(--muted); font-weight:700; } .day-box .d-val { display:block; font-size:13.5px; font-weight:900; margin-top:1px; }
+  .day-box.val-work { background:var(--green-soft); border-color:#6ee7b7; color:var(--green); } .day-box.val-rest { background:var(--red-soft); border-color:#fca5a5; color:var(--red); }
+  .overlay { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  .overlay.open { display:flex; }
+  .modal-box { background:#fff; width:100%; max-width:400px; border-radius:22px; padding:18px; box-shadow:0 20px 40px rgba(0,0,0,.2); }
+  .modal-box h3 { font-size:17px; font-weight:800; margin-bottom:12px; }
+  .field { margin-bottom:10px; } .field label { display:block; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:4px; }
+  .field input,.field select { width:100%; padding:10px 12px; border-radius:12px; border:1px solid #cbd5e1; font-size:14px; }
+  .modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
+  .btn-ghost { background:#f1f5f9; border:0; padding:10px 14px; border-radius:12px; font-weight:700; cursor:pointer; }
+  .drawer-list { display:flex; flex-direction:column; gap:8px; }
+  .drawer-btn { width:100%; text-align:left; padding:12px 14px; border-radius:14px; border:1px solid var(--line); background:#f8fafc; font-size:14px; font-weight:700; cursor:pointer; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#0b1324; color:#fff; padding:10px 18px; border-radius:999px; font-size:13px; font-weight:700; opacity:0; pointer-events:none; transition:opacity .2s; z-index:99; }
+  .toast.show { opacity:1; }
+  @media(max-width:390px) { .nav-bar { padding:8px 7px; gap:1px; } .nav-tab { padding:8px 7px; font-size:12px; } .month-main { font-size:27px; } .header-left { gap:10px; } .status-bar { font-size:12px; } .cal-cell { min-height:58px; } }
+
+  /* Menaxho - panel administrimi */
+  .manage-intro{padding:14px 15px;background:linear-gradient(135deg,#0b1324,#1d4ed8);color:#fff;border-radius:18px;margin-bottom:14px}
+  .manage-intro strong{display:block;font-size:17px;margin-bottom:4px}.manage-intro span{font-size:12.5px;opacity:.88}
+  .manage-section-title{font-size:15px;font-weight:850;margin:14px 0 9px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .manage-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .btn-small{border:0;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:800;cursor:pointer;background:#eaf1ff;color:#1d4ed8}
+  .btn-small.danger{background:#fff0f0;color:#dc2626}.btn-small.dark{background:#0f172a;color:#fff}
+  .w-card{box-shadow:0 3px 12px rgba(15,23,42,.045)}
+  .w-card.drop-target{outline:2px dashed #2563eb;background:#eff6ff}
+  .worker-meta{font-size:12px;color:var(--muted);margin-top:3px}
+  .line-editor{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:11px;margin-top:8px}
+  .line-editor-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .line-editor-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+  .drag-handle{cursor:grab;user-select:none;touch-action:none;color:#64748b;font-size:16px;line-height:1;padding:2px 4px;flex-shrink:0}
+  .drag-handle:active{cursor:grabbing}
+  .line-editor-text{font-size:13px;font-weight:650;min-width:0;overflow-wrap:anywhere}
+  .line-editor-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+  .line-bus-select{padding:5px 8px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;font-size:12px;font-weight:700;color:var(--ink)}
+  .drop-hint{font-size:11px;color:#64748b;margin-top:7px}
+  .form-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .field input,.field select{min-width:0}
+  @media(max-width:390px){.form-two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top-header">
+    <div class="header-left">
+      <button class="menu-btn" id="openDrawerBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+      <div class="month-stack">
+        <div class="month-adj" id="prevMonthLabel">November</div>
+        <div class="month-main-row"><span class="month-main" id="currMonthLabel">December</span><span class="month-year" id="currYearLabel">2026</span></div>
+        <div class="month-adj" id="nextMonthLabel">January</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="icon-btn" id="toggleSearchBtn" aria-label="Kërko"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg></button>
+      <button class="day-badge" id="todayBadgeBtn">24</button>
+    </div>
+  </header>
+  <nav class="nav-bar">
+    <button class="nav-tab active" data-tab="kalendari">Kalendari</button><button class="nav-tab" data-tab="shofer">Shofer</button><button class="nav-tab" data-tab="kondukter">Kondukter</button><span class="nav-divider"></span><button class="nav-tab" data-tab="menaxho">Menaxho</button>
+  </nav>
+  <div class="global-search" id="globalSearchBox"><input type="text" id="globalSearchInput" placeholder="Kërko punëtor, linjë ose autobus..."></div>
+  <div class="status-bar"><span class="status-date" id="selectedDateText">E enjte, 24 Dhjetor 2026</span><span class="status-counts" id="staffCountsText">6 Shoferë • 4 Kondukterë</span></div>
+  <main id="mainContent"></main>
+</div>
+<div class="overlay" id="drawerOverlay"><div class="modal-box"><h3>Veprimet e Sistemit</h3><div class="drawer-list">
+<button class="drawer-btn" id="prevMonthBtn">← Muaji i kaluar</button><button class="drawer-btn" id="nextMonthBtn">Muaji i ardhshëm →</button><button class="drawer-btn" id="copyHtmlBtn">📋 Kopjo kodin HTML</button><button class="drawer-btn" id="resetDataBtn" style="color:#dc2626;">↺ Rikthe të dhënat fillestare</button></div><div class="modal-actions"><button class="btn-ghost" id="closeDrawerBtn">Mbyll</button></div></div></div>
+<div class="overlay" id="workerModal"><div class="modal-box"><h3>Shto Punëtor të Ri</h3><div class="field"><label>Emri dhe Mbiemri</label><input type="text" id="newWorkerName" placeholder="p.sh. Arben Krasniqi"></div><div class="field"><label>Roli</label><select id="newWorkerRole"><option value="Shofer">Shofer</option><option value="Kondukter">Kondukter</option><option value="Autolarje">Autolarje</option><option value="Administratë">Administratë</option><option value="Roje">Roje</option></select></div><div class="field"><label>Nr. telefoni</label><input type="tel" id="newWorkerPhone" placeholder="044 000 000"></div><div class="modal-actions"><button class="btn-ghost" id="cancelWorkerBtn">Anulo</button><button class="btn-primary" id="saveWorkerBtn">Ruaj</button></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+(function() {
+  const STORAGE_KEY='orari_stafit_v6'; let memoryFallback=null;
+  const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const MONTHS_SQ=['Janar','Shkurt','Mars','Prill','Maj','Qershor','Korrik','Gusht','Shtator','Tetor','Nëntor','Dhjetor'];
+  const DAYS_SQ=['E diel','E hënë','E martë','E mërkurë','E enjte','E premte','E shtunë'];
+  const DEFAULT_DATA={year:2026,month:11,selectedDay:24,buses:['Bus1','Bus2','Bus256','Bus252','Bus178','Bus80','Bus78','Bus76','Bus74','Bus72','Bus70'],workers:[
+  {id:'w1',name:'Muharrem Mehmeti',role:'Shofer',status:'Aktiv',phone:'',bus:'Bus1',routes:['Prishtinë 8:00 Express -9:15','Prishtinë 12:15-13:45','Prishtinë 15:00-16:30 Express','Prishtinë 17.30-19:00']},
+  {id:'w2',name:'Jashar Tahiri',role:'Shofer',status:'Aktiv',phone:'',bus:'Bus252',routes:['Begracë 6:40-7:20','Viti 8:00-9:00','Prishtinë 10:15-11:45','Prishtinë kthimi -16:30Bus80','Viti 18:45-19:30']},
+  {id:'w3',name:'Agron Braha',role:'Shofer',status:'Aktiv',phone:'',bus:'Bus78',routes:['Viti 6:10-7:10','Prishtinë 8:00','PrishtinëBus80 12:30-14:00Bus78','Viti kthimi-16:15','Viti 17:15-18:30']},
+  {id:'w4',name:'Elhami Murseli',role:'Shofer',status:'Aktiv',phone:'',bus:'Bus76',routes:['Viti 7:00-8:00','Viti 9:00-10:20','Viti 11:30-12:30','Viti 14:10-15:15','Viti 16:30-17:45','Viti 20:00-20:30']},
+  {id:'w5',name:'Enver Ivaja',role:'Shofer',status:'Aktiv',phone:'',bus:'Bus74',routes:['Tërrn 6.40-7.10','Gjilan 10:00-11:40','Tërrn 12.40-13.10','Tërrn 14:00-14:40','Gjilan 16:20-18:00','Tërrn 20:00-20:30']},
+  {id:'w6',name:'Fatmir Gashi',role:'Shofer',status:'Aktiv',phone:'',bus:'Bus72',routes:['Komogllavë 6:40-7:20','Komogllavë 8:30-9:00','Komogllavë 11:00-11:30','Komogllavë 12:30-13:10','Komogllavë 14:00-14:30','Komogllavë 16:10-16:40','Komogllavë 18.30-19:00','Komogllavë 20:00-20:30']},
+  {id:'w7',name:'Hafiz Vranovci',role:'Kondukter',status:'Aktiv',phone:'',bus:'Bus1',routes:['Begrac 6.30-7.20','Prishtine 8:00-9:15','Prishtine 10:15-11:45','Prishtine 12:30-14:00','Prishtine 15:00-16:30 16:30 Express','Prishtine 17:30-19:00']},
+  {id:'w8',name:'Nuhi Syla',role:'Kondukter',status:'Aktiv',phone:'',bus:'Bus76',routes:['Viti 7:00-8:00','Viti 9:00-10:20','Prishtine 12:15-13:45','Viti kthimi-16:15','Viti 17:15-18:30','Viti 20:00-20:30']},
+  {id:'w9',name:'Enver Dinolli',role:'Kondukter',status:'Aktiv',phone:'',bus:'Bus72',routes:['Komogllavë 6:40-7:20','Komogllavë 8:30-9.00','Komogllavë 11:00-11:30','Komogllavë 12:30-13:10','Komogllavë 14:00-14:30','Komogllavë 16:10-16:40','Komogllavë 18.30-19:00','Komogllavë 20:00-20:30']},
+  {id:'w10',name:'Driton Kroni',role:'Kondukter',status:'Aktiv',phone:'',bus:'Bus74',routes:['Tërrn 6:40-7:10','Viti 8.00-9.00','Gjilan 10:00-11:40','Tërrn 12:40-13.10','Tërrn 14:00-14:40','Gjilan 16:20-18:00','Tërrn 20:00-20:30']},
+  {id:'w11',name:'Faton Syla',role:'Autolarje',status:'Aktiv',phone:'',bus:'Bus78',routes:['Viti 6:10-7:10','Prishtine 8:00 Express','Viti 11:30-12:30','Viti 14:10-15:15','Viti 16:30-17:45','Viti 18:45-19:30']},
+  {id:'w12',name:'Elona Heta',role:'Administratë',status:'Aktiv',phone:'',bus:'',routes:[]},
+  {id:'w13',name:'Kadri Hamdiu',role:'Roje',status:'Aktiv',phone:'',bus:'',routes:[]}],attendance:{},routeBuses:{}};
+  function loadState(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.workers)){if(!p.routeBuses)p.routeBuses={};return p;}}}catch(e){}if(memoryFallback)return memoryFallback;return JSON.parse(JSON.stringify(DEFAULT_DATA));}
+  let editingWorkerId=null;
+  let state=loadState(),activeTab='kalendari',manageSubTab='orari',workerRoleFilter='Të gjithë',workerStatusFilter='Të gjitha',workerSearch='',globalSearch='';
+  function saveState(){memoryFallback=state;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){}}
+  function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+  function getMonthKey(){return `${state.year}-${String(state.month+1).padStart(2,'0')}`;}
+  function ensureDefaultAttendance(){const mk=getMonthKey(),n=new Date(state.year,state.month+1,0).getDate();state.workers.forEach(w=>{if(w.status==='Aktiv'&&w.routes&&w.routes.length>0){for(let d=1;d<=n;d++){const k=`${mk}_${w.id}_${d}`;if(!(k in state.attendance)){state.attendance[k]=new Date(state.year,state.month,d).getDay()===0?'X':'|';}}}});}
+  function getRouteBusKey(workerId,routeText){return `${workerId}::${routeText}`;}
+  function updateHeader(){const p=(state.month+11)%12,n=(state.month+1)%12;document.getElementById('prevMonthLabel').textContent=MONTHS_EN[p];document.getElementById('currMonthLabel').textContent=MONTHS_EN[state.month];document.getElementById('currYearLabel').textContent=state.year;document.getElementById('nextMonthLabel').textContent=MONTHS_EN[n];document.getElementById('todayBadgeBtn').textContent=state.selectedDay;const dt=new Date(state.year,state.month,state.selectedDay);document.getElementById('selectedDateText').textContent=`${DAYS_SQ[dt.getDay()]}, ${state.selectedDay} ${MONTHS_SQ[state.month]} ${state.year}`;document.getElementById('staffCountsText').textContent=`${state.workers.filter(w=>w.role==='Shofer'&&w.status==='Aktiv').length} Shoferë • ${state.workers.filter(w=>w.role==='Kondukter'&&w.status==='Aktiv').length} Kondukterë`;}
+  function renderCalendar(){const y=state.year,m=state.month,first=new Date(y,m,1).getDay(),off=(first+6)%7,days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();let html='';for(let i=0;i<42;i++){let d,other=false;if(i<off){d=prev-off+i+1;other=true;}else if(i>=off+days){d=i-(off+days)+1;other=true;}else d=i-off+1;const sun=i%7===6,sel=!other&&d===state.selectedDay;html+=`<div class="cal-cell ${other?'other-month':''} ${sun?'sunday':''} ${sel?'selected':''}" data-day="${other?'':d}"><span class="cal-num">${d}</span>${!other?`<div class="cal-bars"><div class="cal-bar bar-blue"></div><div class="cal-bar bar-green"></div>${!sun?'<div class="cal-bar bar-amber"></div>':''}</div>`:''}</div>`;}const active=state.workers.filter(w=>w.status==='Aktiv').length,routes=state.workers.reduce((a,w)=>a+(w.status==='Aktiv'?w.routes.length:0),0);return `<div class="weekdays"><span>H</span><span>M</span><span>M</span><span>En</span><span>P</span><span>S</span><span>D</span></div><div class="cal-grid">${html}</div><div class="day-overview"><h3>Pasqyra e Datës (${state.selectedDay} ${MONTHS_SQ[m]})</h3><div class="overview-grid"><div class="ov-box"><strong>${active}</strong><span>Staf Aktiv</span></div><div class="ov-box"><strong>${routes}</strong><span>Linja Ditore</span></div><div class="ov-box"><strong>${state.buses.length}</strong><span>Autobusë</span></div></div></div>`;}
+  function renderRoleList(role){const q=globalSearch.toLowerCase().trim(),list=state.workers.filter(w=>w.role===role&&(!q||w.name.toLowerCase().includes(q)||(w.bus&&w.bus.toLowerCase().includes(q))||w.routes.some(r=>r.toLowerCase().includes(q))));if(!list.length)return `<div class="section-pad"><p style="color:var(--muted);text-align:center;padding:24px;">Nuk u gjet asnjë ${role.toLowerCase()}.</p></div>`;return `<div class="section-pad">${list.map(w=>`<div class="role-card"><div class="role-card-head"><span class="worker-title">${w.name}</span><select class="bus-select" data-bus-worker="${w.id}"><option value="">Pa autobus</option>${state.buses.map(b=>`<option value="${b}" ${w.bus===b?'selected':''}>${b}</option>`).join('')}</select></div><ul class="route-list">${w.routes.length?w.routes.map((r,i)=>`<li class="route-item"><span class="bullet-text">${r}</span><button class="del-route-btn" data-del-route="${w.id}:${i}">×</button></li>`).join(''):'<li style="font-size:13px;color:var(--muted)">Nuk ka linja të caktuara</li>'}</ul></div>`).join('')}</div>`;}
+  function renderManage(){
+    let inner='';
+    if(manageSubTab==='orari'){
+      const staff=state.workers.filter(w=>w.status==='Aktiv');
+      inner=`
+        <div class="manage-intro"><strong>Menaxhimi i linjave</strong><span>Shto relacionet, ndrysho oraret dhe caktoji te shoferët ose kondukterët.</span></div>
+        <div class="role-card">
+          <div class="manage-section-title">+ Shto linjë të re</div>
+          <div class="field"><label>Relacioni</label><input id="newRouteName" placeholder="p.sh. Ferizaj – Prishtinë"></div>
+          <div class="form-two"><div class="field"><label>Orari / Koha</label><input id="newRouteTime" placeholder="p.sh. 08:00–09:15"></div><div class="field"><label>Cakto te punëtori</label><select id="assignWorkerSel">${staff.map(w=>`<option value="${w.id}">${w.name} (${w.role})</option>`).join('')}</select></div></div>
+          <button class="btn-primary" style="width:100%" id="addRouteBtn">+ Ruaj linjën në orar</button>
+        </div>
+        <div class="manage-section-title">Linjat e caktuara <span class="badge-status st-Aktiv">${staff.reduce((n,w)=>n+w.routes.length,0)} linja</span></div>
+        <p class="drop-hint">Tërhiq me ⋮⋮ për ta renditur ose bartur linjën.</p>
+        ${staff.map(w=>`<div class="w-card" data-drop-worker="${w.id}">
+          <div class="w-top"><div><div class="w-name">${w.name}</div><div class="worker-meta">${w.role} · ${w.bus||'Pa autobus'} · ${w.routes.length} linja</div></div><span class="badge-status st-Aktiv">${w.status}</span></div>
+          ${w.routes.length?w.routes.map((r,i)=>{const busVal=state.routeBuses[getRouteBusKey(w.id,r)]||'';return `<div class="line-editor" draggable="true" data-drag-route="${w.id}:${i}"><div class="line-editor-head"><div class="line-editor-left"><span class="drag-handle" data-handle-route="${w.id}:${i}" title="Tërhiq">⋮⋮</span><span class="line-editor-text">${r}</span></div><div class="line-editor-actions"><select class="line-bus-select" data-route-bus="${w.id}:${i}"><option value=""></option>${state.buses.map(b=>`<option value="${b}" ${busVal===b?'selected':''}>${b}</option>`).join('')}</select><button class="del-route-btn" data-del-route="${w.id}:${i}" aria-label="Fshij">×</button></div></div></div>`;}).join(''):'<p class="worker-meta">Nuk ka linja të caktuara.</p>'}
+        </div>`).join('')}`;
+    } else if(manageSubTab==='punetoret'){
+      const total=state.workers.length,a=state.workers.filter(w=>w.status==='Aktiv').length,p=state.workers.filter(w=>w.status==='Pasiv').length,pu=state.workers.filter(w=>w.status==='Pushim').length;
+      const filtered=state.workers.filter(w=>(workerRoleFilter==='Të gjithë'||w.role===workerRoleFilter)&&(workerStatusFilter==='Të gjitha'||w.status===workerStatusFilter)&&(!workerSearch||w.name.toLowerCase().includes(workerSearch.toLowerCase())));
+      const roles=['Të gjithë','Shofer','Kondukter','Autolarje','Administratë','Roje'],statuses=['Të gjitha','Aktiv','Pasiv','Pushim'];
+      inner=`<div class="manage-intro"><strong>Menaxhimi i punëtorëve</strong><span>Shto, edito, fshij dhe cakto statusin ose rolin e secilit punëtor.</span></div>
+      <div class="summary-row"><div class="sum-card"><strong>${total}</strong><span>Gjithsej</span></div><div class="sum-card green"><strong>${a}</strong><span>Aktiv</span></div><div class="sum-card amber"><strong>${p}</strong><span>Pasiv</span></div><div class="sum-card blue"><strong>${pu}</strong><span>Pushim</span></div></div>
+      <div class="toolbar-row"><input class="search-input" id="workerSearchInput" value="${workerSearch}" placeholder="Kërko punëtor..."><button class="btn-primary" id="openAddWorkerBtn">+ Punëtor</button></div>
+      <div class="pill-row">${roles.map(r=>`<button class="pill ${workerRoleFilter===r?'active-dark':''}" data-role-filter="${r}">${r}</button>`).join('')}</div><div class="pill-row">${statuses.map(x=>`<button class="pill ${workerStatusFilter===x?'active-blue':''}" data-status-filter="${x}">${x}</button>`).join('')}</div>
+      ${filtered.map(w=>`<div class="w-card"><div class="w-top"><div class="w-name-wrap"><span class="w-name">${w.name}</span><span class="badge-status st-${w.status}">${w.status}</span></div><div class="manage-actions"><button class="btn-small" data-edit-worker="${w.id}">Edito</button><button class="btn-del" data-del-worker="${w.id}">Fshij</button></div></div>
+      <div class="worker-meta">${w.phone||'Pa numër telefoni'} · ${w.bus||'Pa autobus'}</div>
+      <div class="w-inputs" style="margin-top:10px"><select data-role-worker="${w.id}">${['Shofer','Kondukter','Autolarje','Administratë','Roje'].map(r=>`<option value="${r}" ${w.role===r?'selected':''}>${r}</option>`).join('')}</select><input type="tel" data-phone-worker="${w.id}" value="${w.phone||''}" placeholder="Nr. telefoni"></div>
+      <div class="st-btns">${['Aktiv','Pasiv','Pushim'].map(x=>`<button class="st-btn ${w.status===x?'on-'+x:''}" data-set-status="${w.id}:${x}">${x}</button>`).join('')}</div></div>`).join('')}`;
+    } else if(manageSubTab==='evidenca'){
+      ensureDefaultAttendance();const mk=getMonthKey(),n=new Date(state.year,state.month+1,0).getDate(),eligible=state.workers.filter(w=>w.status==='Aktiv'&&w.routes&&w.routes.length);
+      inner=eligible.map(w=>{let work=0,rest=0,days='';for(let d=1;d<=n;d++){const k=`${mk}_${w.id}_${d}`,v=state.attendance[k]||'';if(v==='|')work++;if(v==='X')rest++;days+=`<div class="day-box ${v==='|'?'val-work':v==='X'?'val-rest':''}" data-att="${k}"><span class="d-num">${d}</span><span class="d-val">${v||'·'}</span></div>`;}return `<div class="ev-card"><div class="ev-head"><div><div class="w-name">${w.name}</div><small style="color:var(--muted);font-weight:600">${w.role}</small></div><span class="ev-stats">${work} punë • ${rest} pushim</span></div><div class="days-grid">${days}</div></div>`;}).join('');
+    }
+    return `<div class="section-pad"><div class="sub-tabs"><button class="sub-tab ${manageSubTab==='orari'?'active':''}" data-sub="orari">Menaxho linjat</button><button class="sub-tab ${manageSubTab==='punetoret'?'active':''}" data-sub="punetoret">Punëtorët</button><button class="sub-tab ${manageSubTab==='evidenca'?'active':''}" data-sub="evidenca">Evidenca</button></div>${inner}</div>`;
+  }
+  function moveRoute(fromId,fromIndex,toId,toIndex){
+    const from=state.workers.find(x=>x.id===fromId),to=state.workers.find(x=>x.id===toId);
+    if(!from||!to)return;
+    const idx=Number(fromIndex);
+    if(isNaN(idx)||idx<0||idx>=from.routes.length)return;
+    const routeText=from.routes[idx];
+    const busKey=getRouteBusKey(fromId,routeText);
+    const savedBus=state.routeBuses[busKey];
+    from.routes.splice(idx,1);
+    let targetIdx=typeof toIndex==='number'?toIndex:to.routes.length;
+    if(fromId===toId&&idx<targetIdx)targetIdx--;
+    if(targetIdx<0)targetIdx=0;
+    if(targetIdx>to.routes.length)targetIdx=to.routes.length;
+    to.routes.splice(targetIdx,0,routeText);
+    if(savedBus!==undefined){delete state.routeBuses[busKey];state.routeBuses[getRouteBusKey(toId,routeText)]=savedBus;}
+    saveState();render();
+    showToast(fromId===toId?'Renditja u ruajt':'Linja u bart te '+to.name);
+  }
+  function render(){try{updateHeader();const main=document.getElementById('mainContent');main.innerHTML=activeTab==='kalendari'?renderCalendar():activeTab==='shofer'?renderRoleList('Shofer'):activeTab==='kondukter'?renderRoleList('Kondukter'):renderManage();bindEvents();}catch(e){document.getElementById('mainContent').innerHTML='<div class="section-pad">Gabim në shfaqje. Kliko menu për reset.</div>';}}
+  function bindEvents(){
+    document.querySelectorAll('.cal-cell[data-day]').forEach(el=>el.onclick=()=>{const d=Number(el.dataset.day);if(d){state.selectedDay=d;saveState();render();}});
+    document.querySelectorAll('[data-bus-worker]').forEach(el=>el.onchange=()=>{const w=state.workers.find(x=>x.id===el.dataset.busWorker);if(w){w.bus=el.value;saveState();showToast('Autobusi u ruajt');}});
+    document.querySelectorAll('[data-route-bus]').forEach(el=>el.onchange=()=>{const [id,i]=el.dataset.routeBus.split(':');const w=state.workers.find(x=>x.id===id);if(!w)return;const r=w.routes[+i];if(r===undefined)return;const key=getRouteBusKey(id,r);if(el.value)state.routeBuses[key]=el.value;else delete state.routeBuses[key];saveState();});
+    document.querySelectorAll('[data-del-route]').forEach(el=>el.onclick=()=>{const [id,i]=el.dataset.delRoute.split(':');const w=state.workers.find(x=>x.id===id);if(w){const r=w.routes[+i];if(r!==undefined)delete state.routeBuses[getRouteBusKey(id,r)];w.routes.splice(+i,1);saveState();render();}});
+    document.querySelectorAll('[data-sub]').forEach(el=>el.onclick=()=>{manageSubTab=el.dataset.sub;render();});
+    const add=document.getElementById('addRouteBtn');if(add)add.onclick=()=>{const id=document.getElementById('assignWorkerSel').value,name=document.getElementById('newRouteName').value.trim(),time=document.getElementById('newRouteTime').value.trim(),w=state.workers.find(x=>x.id===id);if(!name){showToast('Shkruaje relacionin');return;}if(w){w.routes.push(time?`${name} · ${time}`:name);saveState();render();showToast('Linja u shtua');}};
+    let draggedRoute=null;
+    document.querySelectorAll('[data-drag-route]').forEach(el=>{
+      el.ondragstart=e=>{draggedRoute=el.dataset.dragRoute;if(e.dataTransfer){e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',draggedRoute);}};
+      el.ondragover=e=>{e.preventDefault();};
+      el.ondrop=e=>{e.preventDefault();e.stopPropagation();const payload=draggedRoute||(e.dataTransfer&&e.dataTransfer.getData('text/plain'));if(!payload)return;const [fromId,fromIdx]=payload.split(':');const [toId,toIdx]=el.dataset.dragRoute.split(':');moveRoute(fromId,fromIdx,toId,+toIdx);draggedRoute=null;};
+    });
+    document.querySelectorAll('[data-drop-worker]').forEach(el=>{
+      el.ondragover=e=>{e.preventDefault();el.classList.add('drop-target');};
+      el.ondragleave=e=>{if(!el.contains(e.relatedTarget))el.classList.remove('drop-target');};
+      el.ondrop=e=>{e.preventDefault();el.classList.remove('drop-target');const payload=draggedRoute||(e.dataTransfer&&e.dataTransfer.getData('text/plain'));if(!payload)return;const [fromId,fromIdx]=payload.split(':');const toId=el.dataset.dropWorker;moveRoute(fromId,fromIdx,toId);draggedRoute=null;};
+    });
+    let touchState=null;
+    document.querySelectorAll('[data-handle-route]').forEach(handle=>{
+      handle.addEventListener('touchstart',e=>{
+        if(e.touches.length!==1)return;
+        const card=handle.closest('[data-drag-route]');
+        if(!card)return;
+        touchState={payload:handle.dataset.handleRoute,sourceCard:card};
+        card.style.opacity='0.65';
+      },{passive:true});
+      handle.addEventListener('touchmove',e=>{
+        if(!touchState||e.touches.length!==1)return;
+        e.preventDefault();
+        const t=e.touches[0];
+        document.querySelectorAll('[data-drop-worker].drop-target').forEach(x=>x.classList.remove('drop-target'));
+        const target=document.elementFromPoint(t.clientX,t.clientY);
+        const dropWorker=target&&target.closest('[data-drop-worker]');
+        if(dropWorker)dropWorker.classList.add('drop-target');
+      },{passive:false});
+      handle.addEventListener('touchend',e=>{
+        if(!touchState)return;
+        const t=e.changedTouches[0];
+        const target=document.elementFromPoint(t.clientX,t.clientY);
+        const dropCard=target&&target.closest('[data-drag-route]');
+        const dropWorker=target&&target.closest('[data-drop-worker]');
+        document.querySelectorAll('[data-drop-worker].drop-target').forEach(x=>x.classList.remove('drop-target'));
+        touchState.sourceCard.style.opacity='';
+        const [fromId,fromIdx]=touchState.payload.split(':');
+        if(dropCard){const [toId,toIdx]=dropCard.dataset.dragRoute.split(':');moveRoute(fromId,fromIdx,toId,+toIdx);}
+        else if(dropWorker){moveRoute(fromId,fromIdx,dropWorker.dataset.dropWorker);}
+        touchState=null;
+      });
+    });
+    document.querySelectorAll('[data-edit-worker]').forEach(el=>el.onclick=()=>{const w=state.workers.find(x=>x.id===el.dataset.editWorker);if(!w)return;editingWorkerId=w.id;document.getElementById('newWorkerName').value=w.name;document.getElementById('newWorkerRole').value=w.role;document.getElementById('newWorkerPhone').value=w.phone||'';document.querySelector('#workerModal h3').textContent='Edito punëtorin';document.getElementById('saveWorkerBtn').textContent='Ruaj ndryshimet';document.getElementById('workerModal').classList.add('open');});
+    const search=document.getElementById('workerSearchInput');if(search)search.oninput=e=>{workerSearch=e.target.value;render();const x=document.getElementById('workerSearchInput');if(x){x.focus();x.setSelectionRange(workerSearch.length,workerSearch.length);}};
+    const open=document.getElementById('openAddWorkerBtn');if(open)open.onclick=()=>{editingWorkerId=null;document.getElementById('newWorkerName').value='';document.getElementById('newWorkerRole').value='Shofer';document.getElementById('newWorkerPhone').value='';document.querySelector('#workerModal h3').textContent='Shto Punëtor të Ri';document.getElementById('saveWorkerBtn').textContent='Ruaj';document.getElementById('workerModal').classList.add('open');};
+    document.querySelectorAll('[data-role-filter]').forEach(el=>el.onclick=()=>{workerRoleFilter=el.dataset.roleFilter;render();});
+    document.querySelectorAll('[data-status-filter]').forEach(el=>el.onclick=()=>{workerStatusFilter=el.dataset.statusFilter;render();});
+    document.querySelectorAll('[data-role-worker]').forEach(el=>el.onchange=()=>{const w=state.workers.find(x=>x.id===el.dataset.roleWorker);if(w){w.role=el.value;saveState();render();}});
+    document.querySelectorAll('[data-phone-worker]').forEach(el=>el.onchange=()=>{const w=state.workers.find(x=>x.id===el.dataset.phoneWorker);if(w){w.phone=el.value.trim();saveState();showToast('Numri u ruajt');}});
+    document.querySelectorAll('[data-set-status]').forEach(el=>el.onclick=()=>{const [id,s]=el.dataset.setStatus.split(':');const w=state.workers.find(x=>x.id===id);if(w){w.status=s;saveState();render();}});
+    document.querySelectorAll('[data-del-worker]').forEach(el=>el.onclick=()=>{if(confirm('A dëshiron ta fshish këtë punëtor?')){state.workers=state.workers.filter(x=>x.id!==el.dataset.delWorker);saveState();render();showToast('Punëtori u fshi');}});
+    document.querySelectorAll('[data-att]').forEach(el=>el.onclick=()=>{const k=el.dataset.att,v=state.attendance[k]||'';state.attendance[k]=v==='|'?'X':v==='X'?'':'|';saveState();render();});
+  }
+  document.querySelectorAll('.nav-tab').forEach(el=>el.onclick=()=>{document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');activeTab=el.dataset.tab;render();});
+  document.getElementById('toggleSearchBtn').onclick=()=>{const b=document.getElementById('globalSearchBox');b.classList.toggle('open');if(b.classList.contains('open'))document.getElementById('globalSearchInput').focus();};
+  document.getElementById('globalSearchInput').oninput=e=>{globalSearch=e.target.value;if(activeTab==='kalendari'){activeTab='shofer';document.querySelectorAll('.nav-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab==='shofer'));}render();};
+  document.getElementById('todayBadgeBtn').onclick=()=>{state.year=2026;state.month=11;state.selectedDay=24;saveState();render();};
+  document.getElementById('openDrawerBtn').onclick=()=>document.getElementById('drawerOverlay').classList.add('open');
+  document.getElementById('closeDrawerBtn').onclick=()=>document.getElementById('drawerOverlay').classList.remove('open');
+  document.getElementById('prevMonthBtn').onclick=()=>{if(state.month===0){state.month=11;state.year--;}else state.month--;state.selectedDay=1;saveState();document.getElementById('drawerOverlay').classList.remove('open');render();};
+  document.getElementById('nextMonthBtn').onclick=()=>{if(state.month===11){state.month=0;state.year++;}else state.month++;state.selectedDay=1;saveState();document.getElementById('drawerOverlay').classList.remove('open');render();};
+  document.getElementById('copyHtmlBtn').onclick=()=>{const html='<!DOCTYPE html>
+'+document.documentElement.outerHTML;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(html).then(()=>showToast('Kodi HTML u kopjua!')).catch(()=>showToast('Kopjimi nuk u lejua nga shfletuesi'));else showToast('Kopjimi nuk mbështetet këtu');document.getElementById('drawerOverlay').classList.remove('open');};
+  document.getElementById('resetDataBtn').onclick=()=>{if(confirm('Të rikthehen të dhënat fillestare? Kjo mbishkruan ndryshimet lokale.')){state=JSON.parse(JSON.stringify(DEFAULT_DATA));saveState();document.getElementById('drawerOverlay').classList.remove('open');render();showToast('Të dhënat u rikthyen');}};
+  document.getElementById('cancelWorkerBtn').onclick=()=>{editingWorkerId=null;document.getElementById('workerModal').classList.remove('open');};
+  document.getElementById('saveWorkerBtn').onclick=()=>{const name=document.getElementById('newWorkerName').value.trim(),role=document.getElementById('newWorkerRole').value,phone=document.getElementById('newWorkerPhone').value.trim();if(!name){alert('Shkruaje emrin e punëtorit.');return;}if(editingWorkerId){const w=state.workers.find(x=>x.id===editingWorkerId);if(w){w.name=name;w.role=role;w.phone=phone;}editingWorkerId=null;showToast('Të dhënat u përditësuan');}else{state.workers.push({id:'w_'+Date.now(),name,role,status:'Aktiv',phone,bus:'',routes:[]});showToast('Punëtori u shtua');}document.getElementById('newWorkerName').value='';document.getElementById('newWorkerPhone').value='';document.getElementById('workerModal').classList.remove('open');document.querySelector('#workerModal h3').textContent='Shto Punëtor të Ri';document.getElementById('saveWorkerBtn').textContent='Ruaj';saveState();render();};
+  render();
+})();
+</script>
+</body>
+</html>
